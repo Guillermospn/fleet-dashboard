@@ -1,0 +1,826 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Executive Time Allocation Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="./dashboard-data.js"></script>
+  <style>
+    :root {
+      --ink: #26323a;
+      --muted: #576671;
+      --line: rgba(87, 102, 113, .22);
+      --panel: rgba(255, 255, 255, .92);
+      --page: #ffffff;
+      --brand-gray: #576671;
+      --brand-green: #42AB12;
+      --brand-white: #FFFFFF;
+      --gold: #c58a1a;
+      --red: #b9362d;
+      --shadow: 0 18px 42px rgba(38, 50, 58, .18);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Aptos, Segoe UI, Arial, sans-serif;
+      color: var(--ink);
+      background:
+        linear-gradient(rgba(255,255,255,.76), rgba(255,255,255,.86)),
+        url("./assets/maldonado-dashboard-background.png") center / cover fixed no-repeat;
+    }
+
+    .hero {
+      min-height: 220px;
+      padding: 28px 32px 74px;
+      background:
+        linear-gradient(110deg, rgba(87, 102, 113, .94), rgba(66, 171, 18, .78));
+      color: white;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(280px, 1fr) auto;
+      gap: 24px;
+      max-width: 1480px;
+      margin: 0 auto;
+      align-items: start;
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: clamp(28px, 4vw, 48px);
+      line-height: 1.05;
+      letter-spacing: 0;
+      font-weight: 760;
+    }
+
+    .subtitle {
+      max-width: 850px;
+      margin: 0;
+      color: rgba(255,255,255,.84);
+      font-size: 16px;
+      line-height: 1.55;
+    }
+
+    .upload {
+      min-width: 320px;
+      display: grid;
+      gap: 10px;
+      justify-items: end;
+    }
+
+    .file-button {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      height: 42px;
+      padding: 0 16px;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,.44);
+      background: rgba(255,255,255,.16);
+      color: white;
+      font-weight: 700;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+    }
+
+    .file-button:hover { background: rgba(255,255,255,.22); }
+    .file-button input { display: none; }
+    .status { color: rgba(255,255,255,.78); font-size: 13px; text-align: right; }
+
+    main {
+      max-width: 1480px;
+      margin: -48px auto 36px;
+      padding: 0 24px;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(140px, 1fr));
+      gap: 12px;
+      padding: 16px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+    }
+
+    label {
+      display: grid;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    select, input[type="search"] {
+      width: 100%;
+      height: 38px;
+      border-radius: 6px;
+      border: 1px solid rgba(87, 102, 113, .28);
+      background: rgba(255, 255, 255, .96);
+      color: var(--ink);
+      padding: 0 10px;
+      font: inherit;
+      font-size: 14px;
+    }
+
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(150px, 1fr));
+      gap: 14px;
+      margin: 16px 0;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: 0 10px 24px rgba(38, 50, 58, .10);
+      padding: 16px;
+      backdrop-filter: blur(10px);
+    }
+
+    .kpi-label {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 760;
+      text-transform: uppercase;
+    }
+
+    .kpi-value {
+      margin-top: 10px;
+      font-size: 27px;
+      line-height: 1;
+      font-weight: 800;
+      letter-spacing: 0;
+      white-space: nowrap;
+    }
+
+    .kpi-note {
+      margin-top: 9px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.35;
+    }
+
+    .table-card h2 {
+      margin: 0;
+      font-size: 17px;
+      letter-spacing: 0;
+    }
+
+    .executive-grid {
+      display: grid;
+      grid-template-columns: minmax(520px, 1.45fr) minmax(320px, .75fr);
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    .stack {
+      display: grid;
+      gap: 16px;
+    }
+
+    .signals h2, .visual-card h2 {
+      margin: 0 0 10px;
+      font-size: 17px;
+    }
+
+    .signal-list {
+      display: grid;
+      align-content: start;
+      gap: 10px;
+    }
+
+    .signal {
+      border-left: 4px solid var(--brand-green);
+      background: rgba(255, 255, 255, .72);
+      padding: 11px 12px;
+      border-radius: 6px;
+    }
+
+    .signal.warning { border-color: var(--gold); }
+    .signal.risk { border-color: var(--red); }
+
+    .signal strong {
+      display: block;
+      font-size: 14px;
+      margin-bottom: 4px;
+    }
+
+    .signal span {
+      color: var(--muted);
+      line-height: 1.38;
+      font-size: 13px;
+    }
+
+    .two-up {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-top: 16px;
+    }
+
+    .rank-list {
+      display: grid;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .visual-card {
+      min-height: 258px;
+      overflow: hidden;
+    }
+
+    .compact-board {
+      display: grid;
+      gap: 10px;
+    }
+
+    .rank-row {
+      display: grid;
+      grid-template-columns: minmax(120px, 1fr) minmax(120px, 2fr) 82px;
+      gap: 10px;
+      align-items: center;
+      font-size: 13px;
+    }
+
+    .rank-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: 700;
+    }
+
+    .bar-track {
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(87, 102, 113, .16);
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--brand-green), var(--brand-gray));
+    }
+
+    .rank-value {
+      text-align: right;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .stacked-row {
+      display: grid;
+      grid-template-columns: 120px 1fr 84px;
+      gap: 10px;
+      align-items: center;
+      font-size: 13px;
+    }
+
+    .stacked-track {
+      display: flex;
+      height: 18px;
+      overflow: hidden;
+      border-radius: 5px;
+      background: rgba(87, 102, 113, .16);
+    }
+
+    .regular-fill { background: var(--brand-green); }
+    .ot-fill { background: var(--red); }
+
+    .legend {
+      display: flex;
+      gap: 14px;
+      margin-top: 12px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    .metric-table {
+      width: 100%;
+      min-width: 0;
+      border: 0;
+      margin-top: 4px;
+    }
+
+    .metric-table th,
+    .metric-table td {
+      padding: 8px 6px;
+      font-size: 12px;
+    }
+
+    .metric-table th {
+      position: static;
+      background: transparent;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .table-card {
+      margin-top: 16px;
+      overflow: hidden;
+    }
+
+    .table-wrap {
+      margin-top: 10px;
+      overflow: auto;
+      max-height: 430px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 860px;
+      background: white;
+    }
+
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid #e5e9ef;
+      text-align: left;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    th {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      background: rgba(87, 102, 113, .12);
+      color: var(--brand-gray);
+      font-size: 12px;
+      text-transform: uppercase;
+    }
+
+    td.num, th.num { text-align: right; }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      min-height: 24px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(66, 171, 18, .14);
+      color: #2f7f10;
+      font-weight: 700;
+      font-size: 12px;
+    }
+
+    .empty {
+      padding: 24px;
+      color: var(--muted);
+      text-align: center;
+      border: 1px dashed #bcc6d3;
+      border-radius: 8px;
+      background: rgba(255,255,255,.7);
+    }
+
+    @media (max-width: 1180px) {
+      .controls, .kpis { grid-template-columns: repeat(3, 1fr); }
+      .executive-grid, .two-up { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 760px) {
+      .hero { padding: 22px 18px 70px; }
+      .hero-grid { grid-template-columns: 1fr; }
+      .upload { justify-items: start; min-width: 0; }
+      .status { text-align: left; }
+      main { padding: 0 14px; }
+      .controls, .kpis { grid-template-columns: 1fr; }
+      .kpi-value { font-size: 24px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="hero-grid">
+      <section>
+        <h1>Time Allocation Executive Dashboard</h1>
+        <p class="subtitle">Fleet mechanic labor visibility by location, department, earn code, hours, estimated cost, allocation mix, rate and job code.</p>
+      </section>
+      <section class="upload">
+        <label class="file-button" title="Load a new Excel file">
+          <span aria-hidden="true">Upload</span>
+          Upload Excel
+          <input id="fileInput" type="file" accept=".xlsx,.xlsm,.xls,.csv">
+        </label>
+        <div id="status" class="status">Opening with the saved workbook data from this folder.</div>
+      </section>
+    </div>
+  </header>
+
+  <main>
+    <section class="controls" aria-label="Dashboard filters">
+      <label>Location<select id="locationFilter"></select></label>
+      <label>Department<select id="departmentFilter"></select></label>
+      <label>Earn Code<select id="earnFilter"></select></label>
+      <label>Mechanic<select id="employeeFilter"></select></label>
+      <label>Metric<select id="metricFilter"><option value="hours">Hours</option><option value="cost">Estimated Cost</option></select></label>
+      <label>Search<input id="searchFilter" type="search" placeholder="Mechanic, job code, dept"></label>
+    </section>
+
+    <section class="kpis">
+      <div class="card"><div class="kpi-label">Total Hours</div><div id="kpiHours" class="kpi-value">0</div><div class="kpi-note">All filtered labor hours</div></div>
+      <div class="card"><div class="kpi-label">Estimated Cost</div><div id="kpiCost" class="kpi-value">$0</div><div class="kpi-note">Hours multiplied by rate</div></div>
+      <div class="card"><div class="kpi-label">Overtime Mix</div><div id="kpiOtMix" class="kpi-value">0%</div><div class="kpi-note">OT hours as share of total</div></div>
+      <div class="card"><div class="kpi-label">Avg Rate</div><div id="kpiRate" class="kpi-value">$0</div><div class="kpi-note">Weighted by hours</div></div>
+      <div class="card"><div class="kpi-label">Mechanics</div><div id="kpiEmployees" class="kpi-value">0</div><div class="kpi-note">Unique mechanics in view</div></div>
+      <div class="card"><div class="kpi-label">Job Codes</div><div id="kpiJobs" class="kpi-value">0</div><div class="kpi-note">Unique allocations</div></div>
+    </section>
+
+    <section id="emptyState" class="empty">No saved dashboard data was found. Run "Abrir Dashboard.bat" or upload an Excel file.</section>
+
+    <section id="dashboardContent" hidden>
+      <section class="executive-grid">
+        <div class="card visual-card">
+          <h2>Location Mix</h2>
+          <div id="locationBoard" class="compact-board"></div>
+          <div class="legend"><span><i class="dot regular-fill"></i>Regular</span><span><i class="dot ot-fill"></i>Overtime</span></div>
+        </div>
+        <div class="card signals">
+          <h2>Executive Signals</h2>
+          <div id="signalList" class="signal-list"></div>
+        </div>
+      </section>
+
+      <section class="two-up">
+        <div class="card visual-card"><h2>Department Focus</h2><div id="departmentBoard" class="rank-list"></div></div>
+        <div class="card visual-card"><h2>Overtime Exposure</h2><div id="overtimeBoard"></div></div>
+      </section>
+
+      <section class="two-up">
+        <div class="card visual-card"><h2>Mechanics by Cost</h2><div id="employeeBoard" class="rank-list"></div></div>
+        <div class="card visual-card">
+          <h2>Job Code Concentration</h2>
+          <div id="jobRankList" class="rank-list"></div>
+        </div>
+      </section>
+
+      <section class="card table-card">
+        <h2>Allocation Detail</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Mechanic</th><th>Location</th><th>Department</th><th>Earn Code</th><th>Job Code</th>
+                <th class="num">Hours</th><th class="num">Rate</th><th class="num">Est Cost</th><th class="num">Allocation</th>
+              </tr>
+            </thead>
+            <tbody id="detailRows"></tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    const COLORS = ['#576671', '#42AB12', '#FFFFFF', '#c58a1a', '#b9362d'];
+    const state = { rows: [] };
+    const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
+    const num = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
+    const pct = new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 1 });
+
+    const fields = {
+      location: document.getElementById('locationFilter'),
+      department: document.getElementById('departmentFilter'),
+      earn: document.getElementById('earnFilter'),
+      employee: document.getElementById('employeeFilter'),
+      metric: document.getElementById('metricFilter'),
+      search: document.getElementById('searchFilter')
+    };
+
+    document.getElementById('fileInput').addEventListener('change', event => {
+      const file = event.target.files[0];
+      if (file) loadWorkbook(file);
+    });
+
+    Object.values(fields).forEach(control => control.addEventListener('input', render));
+
+    function normalizeHeader(value) {
+      return String(value || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '');
+    }
+
+    function toNumber(value) {
+      if (typeof value === 'number') return Number.isFinite(value) ? value : 0;
+      const cleaned = String(value || '').replace(/[$,%\s,]/g, '');
+      const parsed = Number(cleaned);
+      return Number.isFinite(parsed) ? parsed : 0;
+    }
+
+    function get(row, names) {
+      for (const [key, value] of Object.entries(row)) {
+        if (names.includes(normalizeHeader(key))) return value;
+      }
+      return '';
+    }
+
+    function inferLocation(row) {
+      const jobSource = `${row.jobCode} ${row.departmentDescription}`.toUpperCase();
+      const homeSource = String(row.homeDepartment || '').toUpperCase();
+      const source = `${jobSource} ${homeSource}`;
+      if (/\b(DAL|DFW)-/.test(jobSource) || jobSource.includes('DALLAS')) return 'DFW';
+      if (/\bAUS-/.test(jobSource) || jobSource.includes('AUSTIN')) return 'Austin';
+      if (/\bHOU-/.test(jobSource) || jobSource.includes('HOUSTON')) return 'Houston';
+      if (/\bCC-/.test(jobSource) || jobSource.includes('CORPUS')) return 'Corpus Christi';
+      if (/\bSAW?-/.test(jobSource) || jobSource.includes('SAN ANTONIO')) return 'San Antonio';
+      if (source.includes('DAL') || source.includes('DFW') || source.includes('DALLAS')) return 'DFW';
+      if (source.includes('AUS') || source.includes('AUSTIN')) return 'Austin';
+      if (source.includes('HOU') || source.includes('HOUSTON')) return 'Houston';
+      if (source.includes('CC') || source.includes('CORPUS')) return 'Corpus Christi';
+      if (source.includes('SA') || source.includes('SAN ANTONIO')) return 'San Antonio';
+      return 'Unassigned';
+    }
+
+    function mapRows(rawRows) {
+      return rawRows.map(row => {
+        const mapped = {
+          employee: String(get(row, ['employee']) || '').trim(),
+          position: String(get(row, ['position']) || '').trim(),
+          homeDepartment: String(get(row, ['homedeptartment', 'homedepartment']) || '').trim(),
+          earnCode: String(get(row, ['earncode']) || '').trim(),
+          hours: toNumber(get(row, ['hours'])),
+          rate: toNumber(get(row, ['ratehr', 'rateperhr'])),
+          estCost: toNumber(get(row, ['estcost', 'estimatedcost'])),
+          allocation: toNumber(get(row, [''])),
+          departmentDescription: String(get(row, ['departmentdescription']) || '').trim(),
+          jobCode: String(get(row, ['jobcode']) || '').trim(),
+          department: String(get(row, ['department']) || '').trim()
+        };
+        mapped.location = inferLocation(mapped);
+        if (!mapped.estCost && mapped.hours && mapped.rate) mapped.estCost = mapped.hours * mapped.rate;
+        if (!mapped.department) mapped.department = mapped.departmentDescription || 'Unassigned';
+        return mapped;
+      }).filter(row => row.employee && (row.hours || row.estCost));
+    }
+
+    async function loadWorkbook(file) {
+      if (!window.XLSX) {
+        setStatus('The Excel parser did not load. Check internet access and reload this file.');
+        return;
+      }
+      setStatus(`Loading ${file.name}...`);
+      const buffer = await file.arrayBuffer();
+      const workbook = XLSX.read(buffer, { type: 'array', cellDates: true });
+      const sheetName = workbook.SheetNames.includes('Main') ? 'Main' : workbook.SheetNames[0];
+      const sheet = workbook.Sheets[sheetName];
+      const rawRows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+      loadRows(rawRows, `${file.name} / ${sheetName}`);
+    }
+
+    function loadRows(rawRows, sourceLabel) {
+      state.rows = mapRows(rawRows);
+      setStatus(`${sourceLabel}: ${state.rows.length} allocation rows loaded.`);
+      document.getElementById('emptyState').hidden = true;
+      document.getElementById('dashboardContent').hidden = false;
+      populateFilters();
+      render();
+    }
+
+    function loadInitialData() {
+      if (window.TIME_ALLOCATION_DATA && Array.isArray(window.TIME_ALLOCATION_DATA.rows)) {
+        loadRows(window.TIME_ALLOCATION_DATA.rows, window.TIME_ALLOCATION_DATA.sourceFile || 'Saved workbook data');
+      } else {
+        document.getElementById('emptyState').hidden = false;
+        document.getElementById('dashboardContent').hidden = true;
+      }
+    }
+
+    function setStatus(message) {
+      document.getElementById('status').textContent = message;
+    }
+
+    function populateFilters() {
+      fillSelect(fields.location, state.rows.map(r => r.location), 'All locations');
+      fillSelect(fields.department, state.rows.map(r => r.department), 'All departments');
+      fillSelect(fields.earn, state.rows.map(r => r.earnCode), 'All earn codes');
+      fillSelect(fields.employee, state.rows.map(r => r.employee), 'All mechanics');
+    }
+
+    function fillSelect(select, values, label) {
+      const current = select.value;
+      const options = [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b));
+      select.innerHTML = `<option value="">${label}</option>` + options.map(value => `<option>${escapeHtml(value)}</option>`).join('');
+      select.value = options.includes(current) ? current : '';
+    }
+
+    function filteredRows() {
+      const query = fields.search.value.trim().toLowerCase();
+      return state.rows.filter(row => {
+        if (fields.location.value && row.location !== fields.location.value) return false;
+        if (fields.department.value && row.department !== fields.department.value) return false;
+        if (fields.earn.value && row.earnCode !== fields.earn.value) return false;
+        if (fields.employee.value && row.employee !== fields.employee.value) return false;
+        if (!query) return true;
+        return [row.employee, row.department, row.departmentDescription, row.jobCode, row.location, row.earnCode]
+          .some(value => String(value).toLowerCase().includes(query));
+      });
+    }
+
+    function render() {
+      if (!state.rows.length) return;
+      const rows = filteredRows();
+      const totalHours = sum(rows, 'hours');
+      const totalCost = sum(rows, 'estCost');
+      const otHours = rows.filter(r => /over/i.test(r.earnCode)).reduce((acc, r) => acc + r.hours, 0);
+      document.getElementById('kpiHours').textContent = num.format(totalHours);
+      document.getElementById('kpiCost').textContent = money.format(totalCost);
+      document.getElementById('kpiOtMix').textContent = totalHours ? pct.format(otHours / totalHours) : '0%';
+      document.getElementById('kpiRate').textContent = totalHours ? money.format(totalCost / totalHours) : '$0';
+      document.getElementById('kpiEmployees').textContent = new Set(rows.map(r => r.employee)).size;
+      document.getElementById('kpiJobs').textContent = new Set(rows.map(r => r.jobCode)).size;
+
+      const metric = fields.metric.value === 'cost' ? 'estCost' : 'hours';
+      const metricLabel = fields.metric.value === 'cost' ? 'Estimated Cost' : 'Hours';
+      renderLocationBoard(rows, metric);
+      renderDepartmentBoard(rows, metric);
+      renderOvertimeBoard(rows);
+      renderEmployeeBoard(rows, metric);
+      renderSignals(rows);
+      renderJobRank(rows, metric);
+      renderTable(rows);
+    }
+
+    function sum(rows, key) {
+      return rows.reduce((acc, row) => acc + Number(row[key] || 0), 0);
+    }
+
+    function groupRows(rows, key, metric, limit) {
+      const grouped = new Map();
+      rows.forEach(row => grouped.set(row[key] || 'Unassigned', (grouped.get(row[key] || 'Unassigned') || 0) + Number(row[metric] || 0)));
+      return [...grouped.entries()]
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, limit)
+        .map(([label, value]) => ({ label, value }));
+    }
+
+    function formatMetric(value, metric) {
+      return metric === 'estCost' ? money.format(value) : num.format(value);
+    }
+
+    function renderLocationBoard(rows, metric) {
+      const locations = groupRows(rows, 'location', metric, 6);
+      const max = Math.max(...locations.map(d => d.value), 1);
+      document.getElementById('locationBoard').innerHTML = locations.map(location => {
+        const locationRows = rows.filter(r => r.location === location.label);
+        const regular = sum(locationRows.filter(r => !/over/i.test(r.earnCode)), metric);
+        const overtime = sum(locationRows.filter(r => /over/i.test(r.earnCode)), metric);
+        const total = regular + overtime || 1;
+        const visibleWidth = Math.max(5, location.value / max * 100);
+        return `
+          <div class="stacked-row">
+            <div class="rank-name" title="${escapeHtml(location.label)}">${escapeHtml(location.label)}</div>
+            <div class="stacked-track" style="width:${visibleWidth}%">
+              <div class="regular-fill" style="width:${regular / total * 100}%"></div>
+              <div class="ot-fill" style="width:${overtime / total * 100}%"></div>
+            </div>
+            <div class="rank-value">${escapeHtml(formatMetric(location.value, metric))}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderDepartmentBoard(rows, metric) {
+      renderRankList('departmentBoard', groupRows(rows, 'department', metric, 7), metric);
+    }
+
+    function renderEmployeeBoard(rows, metric) {
+      renderRankList('employeeBoard', groupRows(rows, 'employee', metric, 7), metric);
+    }
+
+    function renderOvertimeBoard(rows) {
+      const overtimeRows = rows.filter(r => /over/i.test(r.earnCode));
+      const totalHours = sum(rows, 'hours') || 1;
+      const otHours = sum(overtimeRows, 'hours');
+      const otCost = sum(overtimeRows, 'estCost');
+      const topOt = groupRows(overtimeRows, 'employee', 'hours', 5);
+      document.getElementById('overtimeBoard').innerHTML = `
+        <table class="metric-table">
+          <thead><tr><th>Metric</th><th class="num">Value</th></tr></thead>
+          <tbody>
+            <tr><td>OT Hours</td><td class="num">${num.format(otHours)}</td></tr>
+            <tr><td>OT Cost</td><td class="num">${money.format(otCost)}</td></tr>
+            <tr><td>OT Mix</td><td class="num">${pct.format(otHours / totalHours)}</td></tr>
+          </tbody>
+        </table>
+        <div class="rank-list">
+          ${topOt.map(d => `
+            <div class="rank-row">
+              <div class="rank-name" title="${escapeHtml(d.label)}">${escapeHtml(d.label)}</div>
+              <div class="bar-track"><div class="bar-fill" style="width:${Math.max(4, d.value / Math.max(topOt[0].value, 1) * 100)}%"></div></div>
+              <div class="rank-value">${num.format(d.value)}</div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function renderRankList(id, data, metric) {
+      const max = Math.max(...data.map(d => d.value), 1);
+      document.getElementById(id).innerHTML = data.map(d => `
+        <div class="rank-row">
+          <div class="rank-name" title="${escapeHtml(d.label)}">${escapeHtml(d.label)}</div>
+          <div class="bar-track"><div class="bar-fill" style="width:${Math.max(4, d.value / max * 100)}%"></div></div>
+          <div class="rank-value">${escapeHtml(formatMetric(d.value, metric))}</div>
+        </div>
+      `).join('');
+    }
+
+    function renderSignals(rows) {
+      const totalHours = sum(rows, 'hours') || 1;
+      const totalCost = sum(rows, 'estCost');
+      const overtimeHours = sum(rows.filter(r => /over/i.test(r.earnCode)), 'hours');
+      const overtimeCost = sum(rows.filter(r => /over/i.test(r.earnCode)), 'estCost');
+      const topDepartment = groupRows(rows, 'department', 'estCost', 1)[0] || { label: 'N/A', value: 0 };
+      const topEmployee = groupRows(rows, 'employee', 'estCost', 1)[0] || { label: 'N/A', value: 0 };
+      const topLocation = groupRows(rows, 'location', 'estCost', 1)[0] || { label: 'N/A', value: 0 };
+      const signals = [
+        {
+          tone: overtimeHours / totalHours > .12 ? 'risk' : 'warning',
+          title: `Overtime mix: ${pct.format(overtimeHours / totalHours)}`,
+          body: `${num.format(overtimeHours)} OT hours, representing ${money.format(overtimeCost)} of filtered cost.`
+        },
+        {
+          tone: 'base',
+          title: `Largest department: ${topDepartment.label}`,
+          body: `${money.format(topDepartment.value)} or ${pct.format(totalCost ? topDepartment.value / totalCost : 0)} of filtered cost.`
+        },
+        {
+          tone: 'base',
+          title: `Top mechanic by cost: ${topEmployee.label}`,
+          body: `${money.format(topEmployee.value)} across selected filters.`
+        },
+        {
+          tone: 'warning',
+          title: `Primary location: ${topLocation.label}`,
+          body: `${money.format(topLocation.value)} or ${pct.format(totalCost ? topLocation.value / totalCost : 0)} of allocation cost.`
+        }
+      ];
+      document.getElementById('signalList').innerHTML = signals.map(signal => `
+        <div class="signal ${signal.tone === 'base' ? '' : signal.tone}">
+          <strong>${escapeHtml(signal.title)}</strong>
+          <span>${escapeHtml(signal.body)}</span>
+        </div>
+      `).join('');
+    }
+
+    function renderJobRank(rows, metric) {
+      const data = groupRows(rows, 'jobCode', metric, 8);
+      const max = Math.max(...data.map(d => d.value), 1);
+      document.getElementById('jobRankList').innerHTML = data.map(d => `
+        <div class="rank-row">
+          <div class="rank-name" title="${escapeHtml(d.label)}">${escapeHtml(d.label)}</div>
+          <div class="bar-track"><div class="bar-fill" style="width:${Math.max(4, d.value / max * 100)}%"></div></div>
+          <div class="rank-value">${escapeHtml(formatMetric(d.value, metric))}</div>
+        </div>
+      `).join('');
+    }
+
+    function renderTable(rows) {
+      const sorted = [...rows].sort((a, b) => b.estCost - a.estCost).slice(0, 250);
+      document.getElementById('detailRows').innerHTML = sorted.map(row => `
+        <tr>
+          <td>${escapeHtml(row.employee)}</td>
+          <td><span class="pill">${escapeHtml(row.location)}</span></td>
+          <td>${escapeHtml(row.department)}</td>
+          <td>${escapeHtml(row.earnCode)}</td>
+          <td>${escapeHtml(row.jobCode)}</td>
+          <td class="num">${num.format(row.hours)}</td>
+          <td class="num">${money.format(row.rate)}</td>
+          <td class="num">${money.format(row.estCost)}</td>
+          <td class="num">${pct.format(row.allocation || (row.hours / Math.max(sum(rows, 'hours'), 1)))}</td>
+        </tr>`).join('');
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, char => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[char]));
+    }
+
+    loadInitialData();
+  </script>
+</body>
+</html>
